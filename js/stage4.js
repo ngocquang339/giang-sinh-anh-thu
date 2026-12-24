@@ -47,7 +47,7 @@
       targetSlotId: 'slot-bell',
       treeElId: 'tree-orn-bell',
       message:
-        'Bất cứ khi nào cần người nghe cậu nhõng nhẽo, cứ rung chuông là bạn thân có mặt liền, trực chiến 24/7.',
+        'Bất cứ khi nào cần người nghe cậu nhõng nhẽo, cứ rung chuông là bạn có mặt liền, trực chiến 24/7.',
     },
   ];
 
@@ -424,13 +424,13 @@
           ['#FFF2B2', '#FFE082', '#F4B942', '#A8CBB7', '#FFFFFF']
         );
 
-        // 2. Start gentle Christmas Music Box / Soft Piano melody!
+        // 2. Ensure background MP3 music is playing softly & show badge!
         addTimer(() => {
           SoundFX.startMusicBox();
           musicBadgeSlot.innerHTML = `
-            <div class="music-badge" title="Nhạc nền Giáng sinh Music Box">
+            <div class="music-badge" title="Đang phát nhạc nền">
               <div class="music-bars" aria-hidden="true"><span></span><span></span><span></span></div>
-              <span>Music Box ♫</span>
+              <span>Đang phát nhạc ♫</span>
             </div>
           `;
         }, 420);
@@ -441,7 +441,7 @@
             <div class="card-unfold-preview">
               <div class="unfold-script-heading">Merry Christmas, Anh Thư ✨</div>
               <p class="unfold-subtext">
-                Cây thông đã bừng sáng ấm áp rồi — tấm thiệp Giáng sinh đang từ từ mở ra cùng giai điệu Music Box...
+                Cây thông đã bừng sáng ấm áp rồi — tấm thiệp Giáng sinh đang từ từ mở ra cùng giai điệu dịu dàng...
               </p>
               <button type="button" class="btn btn-primary" id="btn-open-stage5">
                 <span>💌 Mở Tấm Thiệp Giáng Sinh ngay!</span>

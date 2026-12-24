@@ -65,11 +65,6 @@
     const sirenOverlay = document.getElementById('siren-overlay');
     if (sirenOverlay) sirenOverlay.classList.remove('is-flashing');
 
-    // Stop Stage 4's Music Box if jumping back to earlier stages (1..3)
-    if (stageNum < 4 && global.SoundFX && typeof global.SoundFX.stopMusicBox === 'function') {
-      global.SoundFX.stopMusicBox();
-    }
-
     const loader = STAGES[stageNum];
     const mod = loader ? loader() : null;
 
@@ -106,18 +101,6 @@
       goToStage(1);
     });
   }
-
-  // Allow clicking unlocked stage dots (1 or 2) to jump smoothly when testing
-  progressDots.forEach((dot) => {
-    const step = Number(dot.getAttribute('data-step'));
-    if (STAGES[step]) {
-      dot.style.cursor = 'pointer';
-      dot.addEventListener('click', () => {
-        global.SoundFX.playClick();
-        goToStage(step);
-      });
-    }
-  });
 
   // Boot Stage 1
   goToStage(1);

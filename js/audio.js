@@ -1,67 +1,92 @@
 /* ==========================================================================
-   COZY CHRISTMAS SOUND FX & MUSIC BOX ENGINE (Zero-dependency Web Audio API)
-   Works 100% offline & on file:// without broken external audio URLs.
+   COZY SOUND FX & PRIORITY MP3 BACKGROUND MUSIC ENGINE
+   - Starts playing immediately on page load (and instantly unlocks on first
+     tap/click if the browser blocks unmuted autoplay on a fresh visit)
+   - Guaranteed auto-looping when the MP3 finishes (loop + ended fallback)
+   - Fully synced with top sound button & Stage 5 music button
    ========================================================================== */
 (function (global) {
   'use strict';
 
+  const BGM_SRC = encodeURI('Chẳng Ai Hiểu Về Tình Yêu (mp3cut.net).mp3');
+
   let audioCtx = null;
   let enabled = true;
-
-  // Music Box loop state ("We Wish You A Merry Christmas" — gentle music-box waltz)
   let musicPlaying = false;
-  let musicTimerId = null;
-  let musicStepIdx = 0;
 
-  // Note frequency helper (Hz)
-  const N = {
-    C3: 130.81, D3: 146.83, E3: 164.81, F3: 174.61, G3: 196.0, A3: 220.0, B3: 246.94,
-    C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.0, A4: 440.0, Bb4: 466.16, B4: 493.88,
-    C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880.0, B5: 987.77, C6: 1046.5,
-  };
+  // Reuse priority <audio id="bgm-player"> declared in index.html (already fetching at 0ms!)
+  let bgm = document.getElementById('bgm-player');
+  if (!bgm) {
+    bgm = new Audio(BGM_SRC);
+  }
+  bgm.loop = true;
+  bgm.preload = 'auto';
+  bgm.volume = 0.55;
 
-  // Gentle Music Box + Soft Piano arrangement of "We Wish You A Merry Christmas" (Key of C major)
-  // Format: [melodyFreq, chordFreqs[], beats]
-  const MUSIC_BOX_SCORE = [
-    // Phrase 1: We wish you a Merry Christmas
-    [N.G4, [N.C4, N.E4], 1],
-    [N.C5, [N.C3, N.G3, N.E4], 1],
-    [N.C5, [], 0.5],
-    [N.D5, [], 0.5],
-    [N.C5, [], 0.5],
-    [N.B4, [], 0.5],
-    [N.A4, [N.F3, N.C4], 1],
-    [N.A4, [], 1],
+  // Belt-and-suspenders guaranteed auto-replay when the MP3 ends
+  bgm.addEventListener('ended', () => {
+    if (!enabled) return;
+    bgm.currentTime = 0;
+    bgm.play().catch(() => {});
+  });
 
-    // Phrase 2: We wish you a Merry Christmas
-    [N.A4, [], 1],
-    [N.D5, [N.D3, N.A3, N.F4], 1],
-    [N.D5, [], 0.5],
-    [N.E5, [], 0.5],
-    [N.D5, [], 0.5],
-    [N.C5, [], 0.5],
-    [N.B4, [N.G3, N.D4], 1],
-    [N.G4, [], 1],
+  bgm.addEventListener('playing', () => {
+    musicPlaying = true;
+    detachUnlockListeners();
+  });
 
-    // Phrase 3: We wish you a Merry Christmas
-    [N.G4, [], 1],
-    [N.E5, [N.E3, N.B3, N.G4], 1],
-    [N.E5, [], 0.5],
-    [N.F5, [], 0.5],
-    [N.E5, [], 0.5],
-    [N.D5, [], 0.5],
-    [N.C5, [N.A3, N.E4], 1],
-    [N.A4, [], 1],
+  function tryPlayBgm() {
+    if (!enabled) return;
+    const playPromise = bgm.play();
+    if (playPromise && typeof playPromise.then === 'function') {
+      playPromise
+        .then(() => {
+          musicPlaying = true;
+          detachUnlockListeners();
+        })
+        .catch(() => {
+          // Silently wait for first normal interaction (e.g. opening envelope) if browser blocks autoplay
+        });
+    } else if (!bgm.paused) {
+      musicPlaying = true;
+      detachUnlockListeners();
+    }
+  }
 
-    // Phrase 4: And a Happy New Year!
-    [N.G4, [], 0.5],
-    [N.G4, [], 0.5],
-    [N.A4, [N.F3, N.C4], 1],
-    [N.D5, [N.G3, N.B3], 1],
-    [N.B4, [N.G3, N.D4], 1],
-    [N.C5, [N.C3, N.G3, N.E4], 2.5],
-    [0, [], 1.5], // tender breathing rest before gentle loop
-  ];
+  function unlockOnFirstGesture() {
+    if (!enabled) return;
+    if (bgm.paused) {
+      tryPlayBgm();
+    } else {
+      detachUnlockListeners();
+    }
+  }
+
+  function detachUnlockListeners() {
+    document.removeEventListener('pointerdown', unlockOnFirstGesture, true);
+    document.removeEventListener('touchstart', unlockOnFirstGesture, true);
+    document.removeEventListener('click', unlockOnFirstGesture, true);
+    document.removeEventListener('keydown', unlockOnFirstGesture, true);
+  }
+
+  document.addEventListener('pointerdown', unlockOnFirstGesture, true);
+  document.addEventListener('touchstart', unlockOnFirstGesture, true);
+  document.addEventListener('click', unlockOnFirstGesture, true);
+  document.addEventListener('keydown', unlockOnFirstGesture, true);
+
+  // Start immediately right now!
+  tryPlayBgm(false);
+
+  // Also retry the moment the first audio frames are buffered if it was still loading
+  bgm.addEventListener(
+    'canplay',
+    () => {
+      if (enabled && bgm.paused) {
+        tryPlayBgm(false);
+      }
+    },
+    { once: true }
+  );
 
   function ensureContext() {
     if (!enabled) return null;
@@ -101,8 +126,7 @@
     osc.stop(now + duration + 0.02);
   }
 
-  // Delicate bell-like Music Box note (fundamental sine + warm 2x shimmer harmonic)
-  function playMusicBoxPluck(freq, durationSec, volume) {
+  function playBellPluck(freq, durationSec, volume) {
     const ctx = ensureContext();
     if (!ctx || !freq) return;
 
@@ -113,67 +137,12 @@
     master.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
     master.connect(ctx.destination);
 
-    // Main pure tine
     const osc1 = ctx.createOscillator();
     osc1.type = 'sine';
     osc1.frequency.setValueAtTime(freq, now);
     osc1.connect(master);
     osc1.start(now);
     osc1.stop(now + durationSec + 0.04);
-
-    // Soft crystalline overtone (octave shimmer)
-    const osc2 = ctx.createOscillator();
-    const overGain = ctx.createGain();
-    osc2.type = 'triangle';
-    osc2.frequency.setValueAtTime(freq * 2, now);
-    overGain.gain.setValueAtTime(0.22, now);
-    overGain.gain.exponentialRampToValueAtTime(0.001, now + Math.min(0.45, durationSec * 0.6));
-    osc2.connect(overGain);
-    overGain.connect(master);
-    osc2.start(now);
-    osc2.stop(now + durationSec + 0.04);
-  }
-
-  // Soft felt-piano warm chord pad
-  function playSoftPianoChord(freqs, durationSec) {
-    const ctx = ensureContext();
-    if (!ctx || !freqs || !freqs.length) return;
-
-    const now = ctx.currentTime;
-    freqs.forEach((f) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(f, now);
-
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.linearRampToValueAtTime(0.018, now + 0.04);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + durationSec);
-
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + durationSec + 0.05);
-    });
-  }
-
-  function scheduleNextMusicStep() {
-    if (!musicPlaying) return;
-
-    const beatMs = 540; // gentle cozy lullaby-waltz pace
-    const [melody, chord, beats] = MUSIC_BOX_SCORE[musicStepIdx];
-
-    if (enabled) {
-      if (melody) {
-        playMusicBoxPluck(melody, Math.max(0.85, (beats * beatMs) / 1000 + 0.55), 0.052);
-      }
-      if (chord && chord.length) {
-        playSoftPianoChord(chord, Math.max(1.2, (beats * beatMs) / 1000 + 0.8));
-      }
-    }
-
-    musicStepIdx = (musicStepIdx + 1) % MUSIC_BOX_SCORE.length;
-    musicTimerId = setTimeout(scheduleNextMusicStep, beats * beatMs);
   }
 
   const SoundFX = {
@@ -182,13 +151,17 @@
     },
 
     isMusicPlaying() {
-      return musicPlaying;
+      return musicPlaying && !bgm.paused;
     },
 
     toggle() {
       enabled = !enabled;
       if (enabled) {
+        tryPlayBgm();
         this.playClick();
+      } else {
+        bgm.pause();
+        musicPlaying = false;
       }
       return enabled;
     },
@@ -197,15 +170,14 @@
       playTone(620, 0, 0.07, 'sine', 0.055, 760);
     },
 
-    // Magical music-box sparkle when opening the North Pole envelope
     playEnvelopeOpen() {
+      tryPlayBgm(true);
       const notes = [523.25, 659.25, 783.99, 1046.5];
       notes.forEach((n, idx) => {
         playTone(n, idx * 0.075, 0.34, 'triangle', 0.07);
       });
     },
 
-    // Playful "Bíp bíp!" cartoon lie-detector siren
     playAlarm() {
       for (let i = 0; i < 3; i++) {
         playTone(760, i * 0.2, 0.1, 'sawtooth', 0.045, 980);
@@ -213,20 +185,17 @@
       }
     },
 
-    // Cute rubbery stamp thud + sparkly ding
     playStamp() {
       playTone(180, 0, 0.11, 'triangle', 0.11, 95);
       playTone(880, 0.09, 0.22, 'sine', 0.06);
       playTone(1174.66, 0.16, 0.28, 'sine', 0.055);
     },
 
-    // Playful wrong drink "nuh-uh!" boop-boop
     playWrong() {
       playTone(340, 0, 0.11, 'triangle', 0.075, 290);
       playTone(260, 0.12, 0.18, 'triangle', 0.075, 210);
     },
 
-    // Happy Trà Mãng Cầu chime
     playSuccess() {
       const notes = [587.33, 739.99, 880, 1174.66];
       notes.forEach((n, idx) => {
@@ -234,27 +203,23 @@
       });
     },
 
-    // Light twinkling sleigh bells while reindeer glides
     playSleighBell() {
       playTone(1567.98, 0, 0.12, 'sine', 0.028);
       playTone(2093.0, 0.04, 0.14, 'sine', 0.022);
     },
 
-    // Comedic "RẦM!" crash into chimney
     playCrash() {
       playTone(150, 0, 0.26, 'sawtooth', 0.12, 48);
       playTone(95, 0.04, 0.32, 'triangle', 0.14, 38);
       playTone(420, 0.12, 0.14, 'sine', 0.04, 240);
     },
 
-    // Escalating rubbery chimney tug (step 1..4 gets higher pitch!)
     playTug(step) {
       const base = 270 + step * 55;
       playTone(base, 0, 0.13, 'triangle', 0.085, base * 1.42);
       playTone(base * 1.5, 0.07, 0.09, 'sine', 0.045, base * 1.75);
     },
 
-    // Joyous "BỤP!" cork-pop + festive Christmas fanfare!
     playPopCelebration() {
       playTone(240, 0, 0.09, 'sine', 0.13, 860);
       const melody = [523.25, 659.25, 783.99, 1046.5, 987.77, 1046.5];
@@ -264,21 +229,16 @@
       });
     },
 
-    // --- Stage 3 & Stage 4 Cozy Sounds ---
-
-    // Cute soft puppy-eyes pout sound (Refusal 1)
     playPlead() {
       playTone(480, 0, 0.14, 'sine', 0.065, 390);
       playTone(390, 0.12, 0.22, 'sine', 0.055, 330);
     },
 
-    // Cheeky fast hop/dodge sound when "Hông lấy" runs away!
     playDodge() {
       playTone(420, 0, 0.08, 'triangle', 0.07, 740);
       playTone(760, 0.06, 0.07, 'sine', 0.045, 920);
     },
 
-    // Sparkling crystalline freeze sound (Refusal 3 — button turns icy!)
     playFreeze() {
       const iceNotes = [1318.5, 1567.98, 2093.0, 2637.0];
       iceNotes.forEach((f, i) => {
@@ -286,7 +246,6 @@
       });
     },
 
-    // Tender pinky-promise confirmation chime
     playPinkyPromise() {
       const notes = [523.25, 659.25, 783.99, 987.77, 1046.5];
       notes.forEach((f, i) => {
@@ -294,7 +253,6 @@
       });
     },
 
-    // Gift box pops open with warm sparkle
     playGiftOpen() {
       playTone(320, 0, 0.1, 'triangle', 0.09, 680);
       [659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => {
@@ -302,23 +260,20 @@
       });
     },
 
-    // Ascending dreamy chime as each ornament hangs on the mini Christmas tree (0..3)
     playOrnamentHang(index) {
       const notes = [523.25, 659.25, 783.99, 1046.5];
       const base = notes[index % notes.length];
-      playMusicBoxPluck(base, 0.85, 0.07);
-      setTimeout(() => playMusicBoxPluck(base * 1.5, 0.65, 0.035), 90);
+      playBellPluck(base, 0.85, 0.065);
+      setTimeout(() => playBellPluck(base * 1.5, 0.65, 0.032), 90);
     },
 
-    // Magical shimmering swell when lighting up the Christmas tree
     playTreeLightUp() {
       const shimmer = [523.25, 659.25, 783.99, 987.77, 1046.5, 1318.5, 1567.98];
       shimmer.forEach((f, i) => {
-        playTone(f, i * 0.065, 0.55, 'sine', 0.055);
+        playTone(f, i * 0.065, 0.55, 'sine', 0.05);
       });
     },
 
-    // Soft wintry snow-gust whoosh when snow covers the screen (Step 5.2)
     playSnowWhoosh() {
       const ctx = ensureContext();
       if (!ctx) return;
@@ -352,7 +307,6 @@
       src.stop(ctx.currentTime + dur + 0.02);
     },
 
-    // Dreamy crystalline shimmer when remaining snow auto-melts at ~56%
     playSnowMelt() {
       const notes = [783.99, 987.77, 1174.66, 1567.98, 2093.0];
       notes.forEach((f, i) => {
@@ -360,29 +314,20 @@
       });
     },
 
-    // Sparkly Polaroid gift pop-out chime (Step 5.4)
     playPolaroidOpen() {
-      playTone(440, 0, 0.12, 'triangle', 0.075, 660);
+      playTone(440, 0, 0.12, 'triangle', 0.07, 660);
       [659.25, 880, 1174.66, 1318.5].forEach((f, i) => {
-        playTone(f, 0.06 + i * 0.065, 0.42, 'sine', 0.058);
+        playTone(f, 0.06 + i * 0.065, 0.42, 'sine', 0.052);
       });
     },
 
-    // Start / Stop gentle Christmas Music Box background melody
     startMusicBox() {
-      if (musicPlaying) return;
-      ensureContext();
-      musicPlaying = true;
-      musicStepIdx = 0;
-      scheduleNextMusicStep();
+      tryPlayBgm(true);
     },
 
     stopMusicBox() {
+      bgm.pause();
       musicPlaying = false;
-      if (musicTimerId) {
-        clearTimeout(musicTimerId);
-        musicTimerId = null;
-      }
     },
   };
 

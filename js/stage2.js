@@ -270,7 +270,7 @@
 
             <p class="emergency-desc" id="emergency-desc">
               Do nhét quá nhiều sự dễ thương và lời khen vào túi quà nên Ông Già Noel bị <strong>kẹt cứng trong ống khói</strong> rồi!<br />
-              Anh Thư mau <strong>nhấn liên tục vào màn hình 5 cái</strong> để "kéo" Ông Già Noel ra ngoài nhé!
+              Cậu mau <strong>nhấn liên tục vào màn hình 5 cái</strong> để "kéo" Ông Già Noel ra ngoài nhé!
             </p>
 
             <!-- Interactive Chimney Arena -->
@@ -554,7 +554,7 @@
           SnowFX.snowPuff(arenaRect.left + arenaRect.width / 2, arenaRect.top + arenaRect.height * 0.48, 12 + taps * 2);
           spawnFloatingWord(TUG_COMIC_WORDS[taps - 1], clickX, clickY, false);
 
-          tapCtaPill.textContent = `👆 Kéo mạnh thêm đi Anh Thư! (${taps}/5)`;
+          tapCtaPill.textContent = `👆 Kéo mạnh thêm điiii! (${taps}/5)`;
         } else {
           // TAP 5: BỤP!! RESCUE CELEBRATION!!
           rescued = true;

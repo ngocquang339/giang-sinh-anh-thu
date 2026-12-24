@@ -83,7 +83,7 @@
                 <div class="envelope-recipient-box">
                   <div class="recipient-prefix">Người nhận:</div>
                   <h1 class="recipient-name">Anh Thư</h1>
-                  <div class="recipient-title">(Chức danh: Bạn thân siêu đáng yêu)</div>
+                  <div class="recipient-title">(Chức danh: Bạn siêu đáng yêu)</div>
                 </div>
 
                 <button type="button" class="btn btn-primary" id="btn-open-envelope">
@@ -168,7 +168,7 @@
 
             <div class="speech-box" id="q1-speech">
               <p class="speech-text" id="q1-speech-text">
-                "Khoan đã! Ông già Noel chỉ phát quà cho <strong>'Bé Ngoan'</strong> thôi. Khai thật đi, năm nay <strong>Anh Thư</strong> có hay nhõng nhẽo không?"
+                "Khoan đã! Ông già Noel chỉ phát quà cho <strong>'Bé Ngoan'</strong> thôi. Khai thật đi, năm nay <strong>Thư</strong> có hay nhõng nhẽo không?"
               </p>
             </div>
 
@@ -272,7 +272,7 @@
 
         speechEl.classList.add('is-success');
         speechTextEl.innerHTML =
-          '"Òa, khai báo trung thực 100 điểm luôn! Hội đồng Bắc Cực thấy nhõng nhẽo xíu xiu vậy siêu dễ thương — chính thức duyệt Anh Thư vào danh sách <span class="highlight-pine">Bé Ngoan VIP</span> nhé! 🌟"';
+          '"Òa, khai báo trung thực 100 điểm luôn! Hội đồng Bắc Cực thấy nhõng nhẽo xíu xiu vậy siêu dễ thương — chính thức duyệt Thư vào danh sách <span class="highlight-pine">Bé Ngoan VIP</span> nhé! 🌟"';
 
         setTimeout(() => {
           SoundFX.playStamp();
@@ -322,7 +322,7 @@
 
             <div class="speech-box" id="q2-speech">
               <p class="speech-text" id="q2-speech-text">
-                "Mật mã cuối cùng để mở khoang chứa quà: Trời Giáng sinh lạnh thế này, món nước <strong>'chân ái'</strong> của Anh Thư là gì?"
+                "Mật mã cuối cùng để mở khoang chứa quà: Trời Giáng sinh lạnh thế này, món nước <strong>'chân ái'</strong> của Thư là gì?"
               </p>
             </div>
 
